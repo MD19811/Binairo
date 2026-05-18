@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binairo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212; /* Zwarte achtergrond */
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background: #1e1e1e; /* Donkergrijze kaarten */
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .active { display: flex; }
+
+        h1 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        .menu-section { margin-bottom: 25px; width: 100%; }
+        label { display: block; margin-bottom: 12px; font-weight: 500; color: #bbb; text-transform: uppercase; font-size: 0.85rem; }
+
+        .btn-group { display: flex; gap: 12px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:active { transform: scale(0.95); }
+
+        /* Modern kleurenpalet voor de knoppen */
+        .btn-opt { background-color: #333; color: #aaa; border: 1px solid #444; }
+        .btn-opt.selected {
+            background-color: #3d5afe; /* Bright Blue */
+            color: white;
+            border-color: #3d5afe;
+            box-shadow: 0 0 15px rgba(61, 90, 254, 0.4);
+        }
+
+        /* Specifieke kleuren voor moeilijkheidsgraad in actieve staat */
+        .btn-easy.selected { background-color: #00c853; border-color: #00c853; box-shadow: 0 0 15px rgba(0, 200, 83, 0.4); }
+        .btn-medium.selected { background-color: #ffab00; border-color: #ffab00; box-shadow: 0 0 15px rgba(255, 171, 0, 0.4); }
+        .btn-hard.selected { background-color: #ff1744; border-color: #ff1744; box-shadow: 0 0 15px rgba(255, 23, 68, 0.4); }
+
+        .btn-start {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            width: 100%;
+            margin-top: 20px;
+            font-size: 16px;
+            padding: 15px;
+        }
+        .btn-start:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(168, 85, 247, 0.4); }
+
+        .btn-check { background-color: #2979ff; }
+        .btn-menu { background-color: #424242; }
+
+        /* Grid Styles */
+        .grid {
+            display: grid;
+            gap: 6px;
+            background-color: #333;
+            padding: 6px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .cell {
+            background-color: #2a2a2a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            color: #fff;
+        }
+
+        .cell:hover:not(.fixed) { background-color: #3a3a3a; }
+
+        .cell.fixed {
+            background-color: #1a1a1a;
+            color: #666;
+            cursor: default;
+        }
+
+        .cell.player { color: #82b1ff; }
+
+        #message { font-size: 16px; font-weight: 600; height: 24px; margin-bottom: 15px; }
+        .success { color: #00e676; }
+        .error { color: #ff5252; }
+
+        /* WIN OVERLAY */
+        #win-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+        }
+
+        #win-overlay img {
+            max-width: 85%;
+            max-height: 85%;
+            border: 4px solid #333;
+            border-radius: 12px;
+            box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="win-overlay" onclick="this.style.display='none'">
+        <img id="win-image" src="" alt="Gewonnen!">
+    </div>
+
+    <div id="menu-screen" class="screen active">
+        <img src="binairo.jpg">
+
+        <div class="menu-section">
+            <label>Formaat</label>
+            <div class="btn-group">
+                <button class="btn btn-opt selected" onclick="updateConfig('size', 6, this)">6 x 6</button>
+                <button class="btn btn-opt" onclick="updateConfig('size', 8, this)">8 x 8</button>
+                <button class="btn btn-opt" onclick="updateConfig('size', 10, this)">10 x 10</button>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <label>Moeilijkheidsgraad</label>
+            <div class="btn-group">
+                <button class="btn btn-opt btn-easy" onclick="updateConfig('diff', 0.6, this)">Makkelijk</button>
+                <button class="btn btn-opt btn-medium selected" onclick="updateConfig('diff', 0.4, this)">Medium</button>
+                <button class="btn btn-opt btn-hard" onclick="updateConfig('diff', 0.25, this)">Moeilijk</button>
+            </div>
+        </div>
+
+        <button class="btn btn-start" onclick="startGame()">Start Spel</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <h1 id="game-title">Binairo</h1>
+        <div id="message"></div>
+        <div id="grid" class="grid"></div>
+        <div class="btn-group">
+            <button class="btn btn-check" onclick="checkSolution()">Controleer</button>
+            <button class="btn btn-menu" onclick="backToMenu()">Menu</button>
+        </div>
+    </div>
+
+<script>
+    let config = { size: 6, diff: 0.4 };
+    let playerBoard = [];
+
+    function updateConfig(key, val, btn) {
+        config[key] = val;
+        btn.parentNode.querySelectorAll('.btn').forEach(s => s.classList.remove('selected'));
+        btn.classList.add('selected');
+    }
+
+    function isValid(board, r, c, val, size) {
+        if (c >= 2 && board[r][c-1] === val && board[r][c-2] === val) return false;
+        if (r >= 2 && board[r-1][c] === val && board[r-2][c] === val) return false;
+        let rCount = 0, cCount = 0;
+        for (let i = 0; i < size; i++) {
+            if (board[r][i] === val) rCount++;
+            if (board[i][c] === val) cCount++;
+        }
+        return !(rCount >= size / 2 || cCount >= size / 2);
+    }
+
+    function generateFullBoard(size) {
+        let board = Array.from({ length: size }, () => Array(size).fill(null));
+        function solve(r, c) {
+            if (r === size) return true;
+            let nextR = (c === size - 1) ? r + 1 : r;
+            let nextC = (c === size - 1) ? 0 : c + 1;
+            let nums = Math.random() > 0.5 ? [0, 1] : [1, 0];
+            for (let num of nums) {
+                if (isValid(board, r, c, num, size)) {
+                    board[r][c] = num;
+                    if (solve(nextR, nextC)) return true;
+                    board[r][c] = null;
+                }
+            }
+            return false;
+        }
+        solve(0, 0);
+        return board;
+    }
+
+    function startGame() {
+        let fullBoard = generateFullBoard(config.size);
+        playerBoard = fullBoard.map(row => row.map(cell => Math.random() < config.diff ? cell : null));
+        document.getElementById('menu-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        document.getElementById('game-title').innerText = `Binairo ${config.size}x${config.size}`;
+        renderBoard();
+    }
+
+    function renderBoard() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        grid.style.gridTemplateColumns = `repeat(${config.size}, 50px)`;
+        document.getElementById('message').innerText = '';
+
+        playerBoard.forEach((row, r) => {
+            row.forEach((val, c) => {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                if (val !== null) {
+                    cell.innerText = val;
+                    cell.classList.add('fixed');
+                } else {
+                    cell.classList.add('player');
+                    cell.onclick = () => {
+                        let cur = playerBoard[r][c];
+                        playerBoard[r][c] = (cur === null) ? 0 : (cur === 0 ? 1 : null);
+                        cell.innerText = playerBoard[r][c] !== null ? playerBoard[r][c] : '';
+                        document.getElementById('message').innerText = '';
+                    };
+                }
+                grid.appendChild(cell);
+            });
+        });
+    }
+
+    function showWinImage() {
+        const randomNum = Math.floor(Math.random() * 200) + 1;
+        const fileName = randomNum.toString().padStart(2, '0') + ".jpg";
+        const imgUrl = `https://md19811.github.io/Manillen/randomM/${fileName}`;
+
+        const overlay = document.getElementById('win-overlay');
+        const img = document.getElementById('win-image');
+
+        img.src = imgUrl;
+        overlay.style.display = 'flex';
+    }
+
+    function checkSolution() {
+        const msg = document.getElementById('message');
+        const size = config.size;
+
+        for(let r=0; r<size; r++) {
+            for(let c=0; c<size; c++) {
+                if (playerBoard[r][c] === null) {
+                    msg.innerText = "De puzzel is nog niet af!";
+                    msg.className = "error";
+                    return;
+                }
+            }
+        }
+
+        for (let i = 0; i < size; i++) {
+            let r0=0, r1=0, c0=0, c1=0;
+            for (let j = 0; j < size; j++) {
+                if (playerBoard[i][j] === 0) r0++; else r1++;
+                if (playerBoard[j][i] === 0) c0++; else c1++;
+                if (j < size - 2) {
+                    if (playerBoard[i][j] === playerBoard[i][j+1] && playerBoard[i][j] === playerBoard[i][j+2]) return showError(msg);
+                    if (playerBoard[j][i] === playerBoard[j+1][i] && playerBoard[j][i] === playerBoard[j+2][i]) return showError(msg);
+                }
+            }
+            if (r0 !== size/2 || c0 !== size/2) return showError(msg);
+        }
+
+        msg.innerText = "Gefeliciteerd!";
+        msg.className = "success";
+        setTimeout(showWinImage, 500);
+    }
+
+    function showError(msg) {
+        msg.innerText = "Fout in de oplossing!";
+        msg.className = "error";
+    }
+
+    function backToMenu() {
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('menu-screen').classList.add('active');
+    }
+</script>
+</body>
+</html>
